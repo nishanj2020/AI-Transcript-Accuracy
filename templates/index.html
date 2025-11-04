@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>360 Services: AI Transcript Accuracy Estimator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a365d 0%, #2c5282 50%, #2d3748 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+        }
+        
+        .sidebar {
+            width: 50%;
+            background: #f8f9fa;
+            border-right: 2px solid #e9ecef;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: calc(100vh - 40px);
+        }
+        
+        .content-area {
+            width: 50%;
+            overflow-y: auto;
+        }
+        
+        .sidebar h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .history-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid #3182ce;
+        }
+        
+        .history-item:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        .history-item.active {
+            border-left-color: #38a169;
+            background: #f0fff4;
+        }
+        
+        .history-filename {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+            word-break: break-word;
+        }
+        
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            font-size: 0.85em;
+            color: #666;
+        }
+        
+        .history-stats .history-stat-label {
+            font-size: 0.8em;
+        }
+        
+        .history-stat {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .history-stat-label {
+            color: #999;
+        }
+        
+        .history-stat-value {
+            font-weight: bold;
+            color: #3182ce;
+        }
+        
+        .clear-history {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            font-size: 0.9em;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .clear-history:hover {
+            background: #c53030;
+        }
+        
+        .filename-header {
+            background: linear-gradient(135deg, #2c5282 0%, #3182ce 100%);
+            color: white;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            font-weight: 600;
+            display: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .upload-area {
+            border: 3px dashed #3182ce;
+            border-radius: 15px;
+            padding: 60px 20px;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            background: #e9ecef;
+            border-color: #2c5282;
+        }
+        
+        .upload-area.dragover {
+            background: #e6f2ff;
+            border-color: #3182ce;
+        }
+        
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #2c5282 0%, #3182ce 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(44, 82, 130, 0.3);
+        }
+        
+        .upload-btn:hover {
+            background: linear-gradient(135deg, #3182ce 0%, #4299e1 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(44, 82, 130, 0.4);
+        }
+        
+        .upload-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results-section {
+            display: none;
+            padding: 40px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card.low {
+            border-color: #e53e3e;
+            border-left-width: 5px;
+        }
+        
+        .stat-card.medium {
+            border-color: #dd6b20;
+            border-left-width: 5px;
+        }
+        
+        .stat-card.high {
+            border-color: #3182ce;
+            border-left-width: 5px;
+        }
+        
+        .stat-card.perfect {
+            border-color: #38a169;
+            border-left-width: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-percentage {
+            font-size: 1.2em;
+            color: #999;
+        }
+        
+        .stat-card.low .stat-value { color: #e53e3e; }
+        .stat-card.medium .stat-value { color: #dd6b20; }
+        .stat-card.high .stat-value { color: #3182ce; }
+        .stat-card.perfect .stat-value { color: #38a169; }
+        
+        .summary-stats {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 40px;
+        }
+        
+        .summary-stats h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .summary-item {
+            text-align: center;
+        }
+        
+        .summary-item-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .summary-item-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #3182ce;
+        }
+        
+        .phrases-section {
+            margin-top: 40px;
+        }
+        
+        .phrases-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .phrase-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid;
+        }
+        
+        .phrase-card.low { border-color: #e53e3e; }
+        .phrase-card.medium { border-color: #dd6b20; }
+        .phrase-card.high { border-color: #3182ce; }
+        
+        .phrase-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .phrase-time {
+            font-family: monospace;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .phrase-text {
+            font-size: 1.1em;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .phrase-details {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9em;
+            color: #666;
+            flex-wrap: wrap;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3182ce;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .word-tag {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 3px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-size: 0.85em;
+        }
+        
+        .word-tag.low { background: #fee; }
+        .word-tag.medium { background: #fff3cd; }
+        .word-tag.high { background: #d1ecf1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>360 Services: AI Transcript Accuracy Estimator</h1>
+            <p>Professional transcript analysis with confidence scoring and accuracy estimation</p>
+        </div>
+        
+        <div class="filename-header" id="filenameHeader"></div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>📋 Analysis History</h3>
+                <div id="historyList">
+                    <p style="color: #999; text-align: center; padding: 20px;">No files analyzed yet</p>
+                </div>
+                <button class="clear-history" id="clearHistoryBtn" style="display: none;">Clear History</button>
+            </div>
+            
+            <div class="content-area">
+                <div class="upload-section">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📁</div>
+                        <h3>Drag & Drop your HTML file here</h3>
+                        <p>or click to browse</p>
+                        <input type="file" id="fileInput" class="file-input" accept=".html,.htm">
+                        <button class="upload-btn" id="uploadBtn">Choose File</button>
+                    </div>
+                    <div class="error" id="errorMsg"></div>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing transcript...</p>
+                </div>
+                
+                <div class="results-section" id="results">
+                    <div class="summary-stats">
+                        <h2>📊 Summary Statistics</h2>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <div class="summary-item-label">Total Words</div>
+                                <div class="summary-item-value" id="totalWords">0</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">Duration</div>
+                                <div class="summary-item-value" id="duration">00:00:00</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">Est Accuracy</div>
+                                <div class="summary-item-value" id="estAccuracy">0.0%</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">Start Time</div>
+                                <div class="summary-item-value" id="startTime">00:00:00</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">End Time</div>
+                                <div class="summary-item-value" id="endTime">00:00:00</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">Media Units</div>
+                                <div class="summary-item-value" id="mediaUnitsCount">1</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-item-label">Recording Breaks</div>
+                                <div class="summary-item-value" id="breaksCount">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="onOffStatsSection" style="display: none; background: #e8f5e9; padding: 25px; border-radius: 15px; margin: 30px 0; border-left: 4px solid #38a169;">
+                        <h2 style="margin: 0 0 20px 0; color: #333; font-size: 1.3em;">📹 ON/OFF THE RECORD CONFIDENCE STATISTICS</h2>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                            <div style="background: white; padding: 20px; border-radius: 10px;">
+                                <h3 style="margin: 0 0 15px 0; color: #38a169;">📹 ON THE RECORD</h3>
+                                <div style="margin-bottom: 10px;"><strong>Total Words:</strong> <span id="onTotalWords">0</span></div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.95em;">
+                                    <div>🔴 Low:</div>
+                                    <div id="onLowPct">0%</div>
+                                    <div>🟡 Medium:</div>
+                                    <div id="onMediumPct">0%</div>
+                                    <div>🔵 High:</div>
+                                    <div id="onHighPct">0%</div>
+                                    <div>✅ Perfect:</div>
+                                    <div id="onPerfectPct">0%</div>
+                                </div>
+                            </div>
+                            <div style="background: white; padding: 20px; border-radius: 10px;">
+                                <h3 style="margin: 0 0 15px 0; color: #e53e3e;">⏸️ OFF THE RECORD</h3>
+                                <div style="margin-bottom: 10px;"><strong>Total Words:</strong> <span id="offTotalWords">0</span></div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.95em;">
+                                    <div>🔴 Low:</div>
+                                    <div id="offLowPct">0%</div>
+                                    <div>🟡 Medium:</div>
+                                    <div id="offMediumPct">0%</div>
+                                    <div>🔵 High:</div>
+                                    <div id="offHighPct">0%</div>
+                                    <div>✅ Perfect:</div>
+                                    <div id="offPerfectPct">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h2 style="margin: 40px 0 20px 0; color: #333;">Confidence Categories</h2>
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; text-align: center;">
+                            <div>
+                                <div style="font-size: 0.9em; color: #666;">Total Count</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #3182ce;" id="totalCount">0</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.9em; color: #666;">Total Percentage</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #3182ce;">100%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="background: #e8f4f8; padding: 20px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #3182ce;">
+                        <h3 style="margin: 0 0 15px 0; color: #333; font-size: 1.1em;">📊 Confidence Summary</h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                            <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
+                                <div style="font-size: 0.85em; color: #666; margin-bottom: 5px;">🔴 Low</div>
+                                <div style="font-size: 1.1em; font-weight: bold; color: #e53e3e; margin-bottom: 3px;" id="lowCount">0</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #e53e3e;" id="lowPercentage">0%</div>
+                            </div>
+                            <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
+                                <div style="font-size: 0.85em; color: #666; margin-bottom: 5px;">🟡 Medium</div>
+                                <div style="font-size: 1.1em; font-weight: bold; color: #dd6b20; margin-bottom: 3px;" id="mediumCount">0</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #dd6b20;" id="mediumPercentage">0%</div>
+                            </div>
+                            <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
+                                <div style="font-size: 0.85em; color: #666; margin-bottom: 5px;">🔵 High</div>
+                                <div style="font-size: 1.1em; font-weight: bold; color: #3182ce; margin-bottom: 3px;" id="highCount">0</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #3182ce;" id="highPercentage">0%</div>
+                            </div>
+                            <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
+                                <div style="font-size: 0.85em; color: #666; margin-bottom: 5px;">✅ Perfect</div>
+                                <div style="font-size: 1.1em; font-weight: bold; color: #38a169; margin-bottom: 3px;" id="perfectCount">0</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #38a169;" id="perfectPercentage">0%</div>
+                            </div>
+                        </div>
+                        <div id="onOffSummarySection" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid #3182ce;">
+                            <h4 style="margin: 0 0 15px 0; color: #333; font-size: 1em;">📹 ON/OFF THE RECORD Summary</h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                                <div style="text-align: center; padding: 8px; background: #e8f5e9; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">📹 ON Low</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #e53e3e;" id="onLowSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #e8f5e9; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">📹 ON Medium</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #dd6b20;" id="onMediumSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #e8f5e9; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">📹 ON High</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #3182ce;" id="onHighSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #e8f5e9; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">📹 ON Perfect</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #38a169;" id="onPerfectSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #fee; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">⏸️ OFF Low</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #e53e3e;" id="offLowSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #fee; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">⏸️ OFF Medium</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #dd6b20;" id="offMediumSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #fee; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">⏸️ OFF High</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #3182ce;" id="offHighSummary">0%</div>
+                                </div>
+                                <div style="text-align: center; padding: 8px; background: #fee; border-radius: 6px;">
+                                    <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">⏸️ OFF Perfect</div>
+                                    <div style="font-size: 1.1em; font-weight: bold; color: #38a169;" id="offPerfectSummary">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-grid" id="statsGrid">
+                        <!-- Stats will be inserted here -->
+                    </div>
+                    
+                    <div class="phrases-section">
+                        <h2>Highlighted Phrases (Low, Medium, High Confidence)</h2>
+                        <div id="phrasesList">
+                            <!-- Phrases will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // History management
+        let history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+        let currentAnalysis = null;
+        
+        function saveToHistory(data) {
+            // Ensure filename is set
+            if (!data.filename) {
+                data.filename = 'Unknown File';
+            }
+            
+            // Add timestamp
+            const historyItem = {
+                ...data,
+                filename: data.filename, // Ensure filename is always set
+                timestamp: new Date().toISOString(),
+                id: Date.now()
+            };
+            
+            // Remove if already exists (update) - check both filename and id
+            history = history.filter(item => {
+                if (data.filename && item.filename) {
+                    return item.filename !== data.filename;
+                }
+                return true; // Keep items without matching filename
+            });
+            
+            // Add to beginning
+            history.unshift(historyItem);
+            
+            // Keep only last 20
+            if (history.length > 20) {
+                history = history.slice(0, 20);
+            }
+            
+            localStorage.setItem('analysisHistory', JSON.stringify(history));
+            renderHistory();
+        }
+        
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No files analyzed yet</p>';
+                clearBtn.style.display = 'none';
+                return;
+            }
+            
+            clearBtn.style.display = 'block';
+            historyList.innerHTML = '';
+            
+            history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'history-item' + (currentAnalysis && currentAnalysis.id === item.id ? ' active' : '');
+                div.onclick = () => loadHistoryItem(item);
+                
+                // Ensure filename exists
+                const filename = item.filename || 'Unknown File';
+                
+                const totalLow = item.stats?.low?.count || 0;
+                const totalMedium = item.stats?.medium?.count || 0;
+                const totalHigh = item.stats?.high?.count || 0;
+                const totalPerfect = item.stats?.perfect?.count || 0;
+                const totalHighlighted = totalLow + totalMedium + totalHigh;
+                
+                const lowCount = (item.stats?.low?.count || 0);
+                const lowPct = (item.stats?.low?.percentage || 0).toFixed(2);
+                const mediumCount = (item.stats?.medium?.count || 0);
+                const mediumPct = (item.stats?.medium?.percentage || 0).toFixed(2);
+                const highCount = (item.stats?.high?.count || 0);
+                const highPct = (item.stats?.high?.percentage || 0).toFixed(2);
+                const perfectPct = (item.stats?.perfect?.percentage || 0).toFixed(2);
+                
+                // Media units and breaks
+                const mediaUnits = item.media_units_count || 0;
+                const breaks = item.breaks_count || 0;
+                
+                // On/off record stats
+                const onOffStats = item.on_off_stats;
+                let onOffHtml = '';
+                if (onOffStats) {
+                    const onTotal = onOffStats.on?.total || 0;
+                    // Calculate counts from percentages if counts are missing (for old history items)
+                    const onLowPct = parseFloat(onOffStats.on?.percentages?.low || 0);
+                    const onLowCount = onOffStats.on?.counts?.low ?? Math.round((onTotal * onLowPct) / 100);
+                    const onMediumPct = parseFloat(onOffStats.on?.percentages?.medium || 0);
+                    const onMediumCount = onOffStats.on?.counts?.medium ?? Math.round((onTotal * onMediumPct) / 100);
+                    const onHighPct = parseFloat(onOffStats.on?.percentages?.high || 0);
+                    const onHighCount = onOffStats.on?.counts?.high ?? Math.round((onTotal * onHighPct) / 100);
+                    const onPerfectPct = parseFloat(onOffStats.on?.percentages?.perfect || 0);
+                    const onPerfectCount = onOffStats.on?.counts?.perfect ?? Math.round((onTotal * onPerfectPct) / 100);
+                    
+                    const offTotal = onOffStats.off?.total || 0;
+                    const hasOff = offTotal > 0;
+                    // Calculate counts from percentages if counts are missing (for old history items)
+                    const offLowPct = hasOff ? parseFloat(onOffStats.off?.percentages?.low || 0) : 0;
+                    const offLowCount = hasOff ? (onOffStats.off?.counts?.low ?? Math.round((offTotal * offLowPct) / 100)) : 0;
+                    const offMediumPct = hasOff ? parseFloat(onOffStats.off?.percentages?.medium || 0) : 0;
+                    const offMediumCount = hasOff ? (onOffStats.off?.counts?.medium ?? Math.round((offTotal * offMediumPct) / 100)) : 0;
+                    const offHighPct = hasOff ? parseFloat(onOffStats.off?.percentages?.high || 0) : 0;
+                    const offHighCount = hasOff ? (onOffStats.off?.counts?.high ?? Math.round((offTotal * offHighPct) / 100)) : 0;
+                    const offPerfectPct = hasOff ? parseFloat(onOffStats.off?.percentages?.perfect || 0) : 0;
+                    const offPerfectCount = hasOff ? (onOffStats.off?.counts?.perfect ?? Math.round((offTotal * offPerfectPct) / 100)) : 0;
+                    
+                    // Format percentages for display
+                    const onLowPctStr = onLowPct.toFixed(2);
+                    const onMediumPctStr = onMediumPct.toFixed(2);
+                    const onHighPctStr = onHighPct.toFixed(2);
+                    const onPerfectPctStr = onPerfectPct.toFixed(2);
+                    const offLowPctStr = hasOff ? offLowPct.toFixed(2) : 'N/A';
+                    const offMediumPctStr = hasOff ? offMediumPct.toFixed(2) : 'N/A';
+                    const offHighPctStr = hasOff ? offHighPct.toFixed(2) : 'N/A';
+                    const offPerfectPctStr = hasOff ? offPerfectPct.toFixed(2) : 'N/A';
+                    
+                    // Calculate ON Uncertain total
+                    const onLowConfidenceTotal = onLowCount + onMediumCount + onHighCount;
+                    // Calculate OFF Uncertain total
+                    const offLowConfidenceTotal = hasOff ? (offLowCount + offMediumCount + offHighCount) : 0;
+                    // Calculate percentages for ON (to nearest tenth for summary line)
+                    const onUncertainPct = onTotal > 0 ? ((onLowConfidenceTotal / onTotal) * 100).toFixed(1) : '0.0';
+                    const onPerfectTotalPct = onTotal > 0 ? ((onPerfectCount / onTotal) * 100).toFixed(1) : '0.0';
+                    // Calculate percentages for OFF (to nearest tenth for summary line)
+                    const offUncertainPct = hasOff && offTotal > 0 ? ((offLowConfidenceTotal / offTotal) * 100).toFixed(1) : '0.0';
+                    const offPerfectTotalPct = hasOff && offTotal > 0 ? ((offPerfectCount / offTotal) * 100).toFixed(1) : '0.0';
+                    
+                    onOffHtml = `
+                        <div style="grid-column: 1 / -1; margin-top: 12px; padding-top: 12px; border-top: 2px solid #ddd;">
+                            <div style="font-weight: bold; color: #38a169; margin-bottom: 8px; font-size: 0.85em;">📹 ON THE RECORD</div>
+                            <div style="font-size: 0.75em; color: #666; margin-bottom: 6px;">Total: ${onTotal.toLocaleString()} words</div>
+                            <div style="font-size: 0.7em; color: #666; margin-bottom: 8px; white-space: nowrap;">
+                                <span>Uncertain:</span>
+                                <span style="color: #e53e3e; margin-left: 4px;">${onLowCount.toLocaleString()}</span><span style="color: #666;">+</span><span style="color: #dd6b20;">${onMediumCount.toLocaleString()}</span><span style="color: #666;">+</span><span style="color: #3182ce;">${onHighCount.toLocaleString()}</span>
+                                <span style="color: #666;">=</span>
+                                <span style="color: #666; font-weight: bold;">${onLowConfidenceTotal.toLocaleString()} (${onUncertainPct}%)</span>
+                                <span style="color: #666; margin-left: 12px;">Perfect:</span>
+                                <span style="color: #38a169; margin-left: 4px;">${onPerfectCount.toLocaleString()} (${onPerfectTotalPct}%)</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                <span style="color: #e53e3e;">🔴 Low:</span>
+                                <span>${onLowCount.toLocaleString()} (${onLowPctStr}%)</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                <span style="color: #dd6b20;">🟡 Medium:</span>
+                                <span>${onMediumCount.toLocaleString()} (${onMediumPctStr}%)</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                <span style="color: #3182ce;">🔵 High:</span>
+                                <span>${onHighCount.toLocaleString()} (${onHighPctStr}%)</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 8px;">
+                                <span style="color: #38a169;">✅ Perfect:</span>
+                                <span>${onPerfectCount.toLocaleString()} (${onPerfectPctStr}%)</span>
+                            </div>
+                            
+                            <div style="font-weight: bold; color: #e53e3e; margin-top: 8px; margin-bottom: 8px; font-size: 0.85em; padding-top: 8px; border-top: 1px solid #eee;">⏸️ OFF THE RECORD</div>
+                            <div style="font-size: 0.75em; color: #666; margin-bottom: 6px;">Total: ${hasOff ? offTotal.toLocaleString() + ' words' : 'Not Applicable'}</div>
+                            ${hasOff ? `
+                                <div style="font-size: 0.7em; color: #666; margin-bottom: 8px; white-space: nowrap;">
+                                    <span>Uncertain:</span>
+                                    <span style="color: #e53e3e; margin-left: 4px;">${offLowCount.toLocaleString()}</span><span style="color: #666;">+</span><span style="color: #dd6b20;">${offMediumCount.toLocaleString()}</span><span style="color: #666;">+</span><span style="color: #3182ce;">${offHighCount.toLocaleString()}</span>
+                                    <span style="color: #666;">=</span>
+                                    <span style="color: #666; font-weight: bold;">${offLowConfidenceTotal.toLocaleString()} (${offUncertainPct}%)</span>
+                                    <span style="color: #666; margin-left: 12px;">Perfect:</span>
+                                    <span style="color: #38a169; margin-left: 4px;">${offPerfectCount.toLocaleString()} (${offPerfectTotalPct}%)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                    <span style="color: #e53e3e;">🔴 Low:</span>
+                                    <span>${offLowCount.toLocaleString()} (${offLowPctStr}%)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                    <span style="color: #dd6b20;">🟡 Medium:</span>
+                                    <span>${offMediumCount.toLocaleString()} (${offMediumPctStr}%)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                    <span style="color: #3182ce;">🔵 High:</span>
+                                    <span>${offHighCount.toLocaleString()} (${offHighPctStr}%)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.7em; margin-bottom: 4px;">
+                                    <span style="color: #38a169;">✅ Perfect:</span>
+                                    <span>${offPerfectCount.toLocaleString()} (${offPerfectPctStr}%)</span>
+                                </div>
+                            ` : `
+                                <div style="font-size: 0.7em; color: #999; font-style: italic;">Not Applicable</div>
+                            `}
+                        </div>
+                    `;
+                }
+                
+                let mediaUnitsHtml = '';
+                if (onOffStats || mediaUnits > 0 || breaks >= 0) {
+                    mediaUnitsHtml = `
+                        <div class="history-stat" style="grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee;">
+                            <span class="history-stat-label" style="font-size: 0.75em; color: #666;">📹 Media Units: ${mediaUnits || 1}</span>
+                            <span class="history-stat-value" style="font-size: 0.75em; margin-left: 10px;">⏸️ Breaks: ${breaks}</span>
+                        </div>
+                    `;
+                }
+                
+                // Calculate total words - use ON + OFF if available, otherwise use total_words
+                let displayTotalWords = item.total_words || 0;
+                if (onOffStats) {
+                    const onTotal = onOffStats.on?.total || 0;
+                    const offTotal = onOffStats.off?.total || 0;
+                    displayTotalWords = onTotal + offTotal;
+                }
+                
+                // Calculate highlighted vs perfect words
+                const highlightedWords = totalLow + totalMedium + totalHigh;
+                const perfectWords = totalPerfect || (displayTotalWords - highlightedWords);
+                
+                // Calculate Est Accuracy for history
+                let historyEstAccuracy = 0.0;
+                if (onOffStats && onOffStats.on) {
+                    const onTotal = onOffStats.on.total || 0;
+                    if (onTotal > 0) {
+                        const onPerfect = onOffStats.on.counts?.perfect || 0;
+                        const onHigh = onOffStats.on.counts?.high || 0;
+                        historyEstAccuracy = ((onPerfect + onHigh) / onTotal * 100);
+                    }
+                } else {
+                    // Fallback to overall stats
+                    const perfectCount = item.stats?.perfect?.count || 0;
+                    const highCount = item.stats?.high?.count || 0;
+                    if (displayTotalWords > 0) {
+                        historyEstAccuracy = ((perfectCount + highCount) / displayTotalWords * 100);
+                    }
+                }
+                
+                div.innerHTML = `
+                    <div class="history-filename">${filename}</div>
+                    <div class="history-stats">
+                        <div class="history-stat">
+                            <span class="history-stat-label">Total Words:</span>
+                            <span class="history-stat-value">${displayTotalWords.toLocaleString()}</span>
+                        </div>
+                        <div class="history-stat">
+                            <span class="history-stat-label">Duration:</span>
+                            <span class="history-stat-value">${item.time_info?.duration || 'N/A'}</span>
+                        </div>
+                        <div class="history-stat">
+                            <span class="history-stat-label">Est Accuracy:</span>
+                            <span class="history-stat-value">${historyEstAccuracy.toFixed(2)}%</span>
+                        </div>
+                        ${mediaUnitsHtml}
+                        ${onOffHtml}
+                    </div>
+                `;
+                historyList.appendChild(div);
+            });
+        }
+        
+        function loadHistoryItem(item) {
+            currentAnalysis = item;
+            displayResults(item);
+            renderHistory();
+        }
+        
+        function clearHistory() {
+            if (confirm('Clear all analysis history?')) {
+                history = [];
+                localStorage.removeItem('analysisHistory');
+                renderHistory();
+                document.getElementById('results').style.display = 'none';
+                document.getElementById('filenameHeader').style.display = 'none';
+                currentAnalysis = null;
+            }
+        }
+        
+        document.getElementById('clearHistoryBtn').onclick = clearHistory;
+        
+        // Initialize history on load
+        renderHistory();
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMsg = document.getElementById('errorMsg');
+        
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.name.match(/\.(html|htm)$/i)) {
+                showError('Please upload an HTML file');
+                return;
+            }
+            
+            // Extract just the filename (not full path)
+            const filename = file.name.split('/').pop().split('\\').pop();
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            errorMsg.style.display = 'none';
+            uploadBtn.disabled = true;
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                uploadBtn.disabled = false;
+                
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    // Ensure filename is set from the uploaded file
+                    if (!data.filename || data.filename === 'Unknown File') {
+                        data.filename = filename;
+                    }
+                    displayResults(data);
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                uploadBtn.disabled = false;
+                showError('Error uploading file: ' + error.message);
+            });
+        }
+        
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+        }
+        
+        function displayResults(data) {
+            // Display filename
+            const filenameHeader = document.getElementById('filenameHeader');
+            const filename = data.filename || 'Unknown File';
+            filenameHeader.textContent = `📄 ${filename}`;
+            filenameHeader.style.display = 'block';
+            
+            // Save to history
+            saveToHistory(data);
+            currentAnalysis = history[0];
+            
+            // Update summary
+            document.getElementById('totalWords').textContent = data.total_words.toLocaleString();
+            document.getElementById('duration').textContent = data.time_info.duration;
+            
+            // Calculate Est Accuracy (Perfect + High Confidence % for ON the record only)
+            let estAccuracy = 0.0;
+            if (data.on_off_stats && data.on_off_stats.on) {
+                const onTotal = data.on_off_stats.on.total || 0;
+                if (onTotal > 0) {
+                    const onPerfect = data.on_off_stats.on.counts?.perfect || 0;
+                    const onHigh = data.on_off_stats.on.counts?.high || 0;
+                    estAccuracy = ((onPerfect + onHigh) / onTotal * 100);
+                }
+            } else {
+                // Fallback: use overall stats if no on/off data
+                const perfectCount = data.stats?.perfect?.count || 0;
+                const highCount = data.stats?.high?.count || 0;
+                const totalWords = data.total_words || 0;
+                if (totalWords > 0) {
+                    estAccuracy = ((perfectCount + highCount) / totalWords * 100);
+                }
+            }
+            document.getElementById('estAccuracy').textContent = estAccuracy.toFixed(2) + '%';
+            document.getElementById('startTime').textContent = data.time_info.start;
+            document.getElementById('endTime').textContent = data.time_info.end;
+            
+            // Update media units and breaks (always show, default to 1 and 0)
+            document.getElementById('mediaUnitsCount').textContent = data.media_units_count !== undefined ? data.media_units_count : 1;
+            document.getElementById('breaksCount').textContent = data.breaks_count !== undefined ? data.breaks_count : 0;
+            
+            // Update on/off record stats if available
+            // Show ON stats if available (even if OFF is empty)
+            if (data.on_off_stats && data.on_off_stats.on) {
+                // Show detailed section
+                document.getElementById('onOffStatsSection').style.display = 'block';
+                document.getElementById('onTotalWords').textContent = data.on_off_stats.on.total.toLocaleString();
+                document.getElementById('onLowPct').textContent = data.on_off_stats.on.percentages.low.toFixed(2) + '%';
+                document.getElementById('onMediumPct').textContent = data.on_off_stats.on.percentages.medium.toFixed(2) + '%';
+                document.getElementById('onHighPct').textContent = data.on_off_stats.on.percentages.high.toFixed(2) + '%';
+                document.getElementById('onPerfectPct').textContent = data.on_off_stats.on.percentages.perfect.toFixed(2) + '%';
+                
+                // Update OFF stats if available
+                if (data.on_off_stats.off && data.on_off_stats.off.total > 0) {
+                    document.getElementById('offTotalWords').textContent = data.on_off_stats.off.total.toLocaleString();
+                    document.getElementById('offLowPct').textContent = data.on_off_stats.off.percentages.low.toFixed(2) + '%';
+                    document.getElementById('offMediumPct').textContent = data.on_off_stats.off.percentages.medium.toFixed(2) + '%';
+                    document.getElementById('offHighPct').textContent = data.on_off_stats.off.percentages.high.toFixed(2) + '%';
+                    document.getElementById('offPerfectPct').textContent = data.on_off_stats.off.percentages.perfect.toFixed(2) + '%';
+                } else {
+                    document.getElementById('offTotalWords').textContent = '0';
+                    document.getElementById('offLowPct').textContent = 'Not Applicable';
+                    document.getElementById('offMediumPct').textContent = 'Not Applicable';
+                    document.getElementById('offHighPct').textContent = 'Not Applicable';
+                    document.getElementById('offPerfectPct').textContent = 'Not Applicable';
+                }
+                
+                // Update summary section (always show if ON stats exist)
+                document.getElementById('onOffSummarySection').style.display = 'block';
+                document.getElementById('onLowSummary').textContent = data.on_off_stats.on.percentages.low.toFixed(2) + '%';
+                document.getElementById('onMediumSummary').textContent = data.on_off_stats.on.percentages.medium.toFixed(2) + '%';
+                document.getElementById('onHighSummary').textContent = data.on_off_stats.on.percentages.high.toFixed(2) + '%';
+                document.getElementById('onPerfectSummary').textContent = data.on_off_stats.on.percentages.perfect.toFixed(2) + '%';
+                
+                // OFF summary (show Not Applicable if no OFF words)
+                if (data.on_off_stats.off && data.on_off_stats.off.total > 0) {
+                    document.getElementById('offLowSummary').textContent = data.on_off_stats.off.percentages.low.toFixed(2) + '%';
+                    document.getElementById('offMediumSummary').textContent = data.on_off_stats.off.percentages.medium.toFixed(2) + '%';
+                    document.getElementById('offHighSummary').textContent = data.on_off_stats.off.percentages.high.toFixed(2) + '%';
+                    document.getElementById('offPerfectSummary').textContent = data.on_off_stats.off.percentages.perfect.toFixed(2) + '%';
+                } else {
+                    document.getElementById('offLowSummary').textContent = 'Not Applicable';
+                    document.getElementById('offMediumSummary').textContent = 'Not Applicable';
+                    document.getElementById('offHighSummary').textContent = 'Not Applicable';
+                    document.getElementById('offPerfectSummary').textContent = 'Not Applicable';
+                }
+            } else {
+                document.getElementById('onOffStatsSection').style.display = 'none';
+                document.getElementById('onOffSummarySection').style.display = 'none';
+            }
+            
+            // Display stats
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = '';
+            
+            // Calculate total
+            let totalCount = 0;
+            Object.values(data.stats).forEach(stat => {
+                totalCount += stat.count;
+            });
+            document.getElementById('totalCount').textContent = totalCount.toLocaleString();
+            
+            const categories = [
+                { key: 'perfect', label: 'Perfect', icon: '✅' },
+                { key: 'high', label: 'High', icon: '🔵' },
+                { key: 'medium', label: 'Medium', icon: '🟡' },
+                { key: 'low', label: 'Low', icon: '🔴' }
+            ];
+            
+            // Update summary counts and percentages
+            document.getElementById('lowCount').textContent = (data.stats.low?.count || 0).toLocaleString();
+            document.getElementById('lowPercentage').textContent = (data.stats.low?.percentage || 0).toFixed(2) + '%';
+            document.getElementById('mediumCount').textContent = (data.stats.medium?.count || 0).toLocaleString();
+            document.getElementById('mediumPercentage').textContent = (data.stats.medium?.percentage || 0).toFixed(2) + '%';
+            document.getElementById('highCount').textContent = (data.stats.high?.count || 0).toLocaleString();
+            document.getElementById('highPercentage').textContent = (data.stats.high?.percentage || 0).toFixed(2) + '%';
+            document.getElementById('perfectCount').textContent = (data.stats.perfect?.count || 0).toLocaleString();
+            document.getElementById('perfectPercentage').textContent = (data.stats.perfect?.percentage || 0).toFixed(2) + '%';
+            
+            categories.forEach(cat => {
+                const stat = data.stats[cat.key];
+                const card = document.createElement('div');
+                card.className = `stat-card ${cat.key}`;
+                card.innerHTML = `
+                    <div class="stat-label">${cat.icon} ${cat.label} Confidence</div>
+                    <div class="stat-value">${stat.count.toLocaleString()}</div>
+                    <div class="stat-percentage">${stat.percentage}%</div>
+                `;
+                statsGrid.appendChild(card);
+            });
+            
+            // Display phrases
+            const phrasesList = document.getElementById('phrasesList');
+            phrasesList.innerHTML = '';
+            
+            if (data.phrases.length === 0) {
+                phrasesList.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">No highlighted phrases found.</p>';
+            } else {
+                data.phrases.forEach(phrase => {
+                    const card = document.createElement('div');
+                    card.className = `phrase-card ${phrase.category}`;
+                    
+                    const wordsHtml = phrase.words_detail.map(w => 
+                        `<span class="word-tag ${w.category}" title="Confidence: ${w.confidence}">${w.word} (${w.confidence})</span>`
+                    ).join('');
+                    
+                    const phraseIndex = data.phrases.indexOf(phrase) + 1;
+                    
+                    card.innerHTML = `
+                        <div class="phrase-header">
+                            <strong>Phrase #${phraseIndex}</strong>
+                            <span class="phrase-time">${phrase.start_time} - ${phrase.end_time}</span>
+                        </div>
+                        <div class="phrase-text">${phrase.text}</div>
+                        <div class="phrase-details">
+                            <span><strong>Words:</strong> ${phrase.words}</span>
+                            <span><strong>Avg Confidence:</strong> ${phrase.avg_confidence}</span>
+                            <span><strong>Category:</strong> ${phrase.category.toUpperCase()}</span>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <strong>Word breakdown:</strong><br>
+                            ${wordsHtml}
+                        </div>
+                    `;
+                    phrasesList.appendChild(card);
+                });
+            }
+            
+            results.style.display = 'block';
+            results.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
+
