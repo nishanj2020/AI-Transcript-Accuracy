@@ -31,9 +31,14 @@ Thumbs.db
 # Test files
 *.html
 !templates/*.html
-*.txt
 *.csv
 *.json
+
+# Keep important text files
+!requirements.txt
+!runtime.txt
+!README.md
+!DEPLOYMENT.md
 
 # Logs
 *.log
